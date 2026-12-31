@@ -94,7 +94,7 @@ def vapi(lang: str, max_seconds: int) -> dict:
         "firstMessageMode": "assistant-speaks-first",
         "maxDurationSeconds": max_seconds,
         "clientMessages": ["transcript", "speech-update", "status-update", "user-interrupted", "tool-calls"],
-        "stopSpeakingPlan": {"numWords": 0, "voiceSeconds": 0.25, "backoffSeconds": 1.2},
+        "stopSpeakingPlan": {"numWords": 0, "voiceSeconds": 0.15, "backoffSeconds": 1.2},
         "startSpeakingPlan": {"waitSeconds": 0.8, "smartEndpointingPlan": {"provider": "vapi"},
                               "transcriptionEndpointingPlan": {"onPunctuationSeconds": 0.1, "onNoPunctuationSeconds": 1.5, "onNumberSeconds": 0.5}},
     }
@@ -144,7 +144,7 @@ def retell_agent(max_seconds: int) -> str:
             "response_engine": {"type": "retell-llm", "llm_id": llm["llm_id"]},
             "voice_id": voice["voice_id"],
             "language": "en-US",
-            "interruption_sensitivity": 0.85,
+            "interruption_sensitivity": 1,
             "responsiveness": 0.7,
             "voice_speed": float(lab_store.option("retell", "speed", 0.88)),
             "enable_backchannel": True,
@@ -211,7 +211,7 @@ def ultravox(lang: str, max_seconds: int) -> dict:
         "temperature": 0.7,
         "maxDuration": f"{max_seconds}s",
         "firstSpeakerSettings": {"agent": {"text": lab_prompt.opening()}},
-        "vadSettings": {"turnEndpointDelay": "0.64s", "minimumInterruptionDuration": "0.2s"},
+        "vadSettings": {"turnEndpointDelay": "0.64s", "minimumInterruptionDuration": "0.1s"},
         "selectedTools": tools,
     }
     voice = _ultravox_voice()
