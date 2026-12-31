@@ -208,7 +208,7 @@ async function deepgram(ev) {
     else if (m.type === 'ConversationText') { n += 1; ev.transcript(m.role === 'user' ? 'user' : 'agent', m.content, true, `d-${n}`); }
     else if (m.type === 'UserStartedSpeaking') hush();
     else if (m.type === 'LabNote') ev.transcript('agent', `(${m.description})`, true, 'd-note');
-    else if (m.type === 'Error') ev.error(String(m.description || 'Deepgram reported an error'));
+    else if (m.type === 'Error') ev.error(String(m.description || 'the provider reported an error'));
   };
   ws.onclose = () => { if (!closed) ev.ended(); };
   ws.onerror = () => { if (!ready && !closed) ev.error('the connection could not be opened'); };
@@ -283,4 +283,5 @@ async function openai(ev) {
   };
 }
 
-export const adapters = { vapi, retell, ultravox, elevenlabs, deepgram, openai };
+// Gemini Live runs through this server and speaks to the page exactly like the Deepgram socket.
+export const adapters = { vapi, retell, ultravox, elevenlabs, deepgram, openai, gemini: deepgram };

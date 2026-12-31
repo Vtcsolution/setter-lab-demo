@@ -1,6 +1,6 @@
 # AI Setter Lab
 
-One page (`/lab`) to talk to the same appointment setter on six voice AI providers (Retell, ElevenLabs, OpenAI Realtime, Ultravox, Vapi, Deepgram), compare them, and watch it book the Google Meet on the calendar during the call.
+One page (`/lab`) to talk to the same appointment setter on seven voice AI providers (Retell, ElevenLabs, OpenAI Realtime, Ultravox, Vapi, Deepgram, Google Gemini Live), compare them, and watch it book the Google Meet on the calendar during the call.
 
 - Built from the Finance Car call agent lab, for a remodeling appointment-setting client. The client's own script is in `app/default_script.md` and can be edited on the page.
 - **Your details** on the page: setter's name, company, closer, lead company and state, time zone, extra notes, the script, and the Calendly link + Personal Access Token. The token is kept on the server only (`data/lab.json`, mode 600) and never sent back to the browser.

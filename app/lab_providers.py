@@ -31,7 +31,8 @@ PROVIDERS = [
     {"id": "openai", "name": "OpenAI Realtime", "stack": "OpenAI realtime model, speech in and speech out, voice Cedar", "keys": ["OPENAI_API_KEY"]},
     {"id": "ultravox", "name": "Ultravox", "stack": "Ultravox speech-to-speech model with a built-in man's voice", "keys": ["ULTRAVOX_API_KEY"]},
     {"id": "vapi", "name": "Vapi", "stack": "Deepgram speech-to-text, OpenAI mini model, a man's ElevenLabs voice", "keys": ["VAPI_PUBLIC_KEY"]},
-    {"id": "deepgram", "name": "Deepgram Voice Agent", "stack": "Deepgram Nova speech-to-text, OpenAI mini model, Aura man's voice", "keys": ["DEEPGRAM_API_KEY"]},
+    {"id": "deepgram", "name": "Deepgram Voice Agent", "stack": "Deepgram Nova speech-to-text, OpenAI mini model, a man's ElevenLabs voice (Aura as backup)", "keys": ["DEEPGRAM_API_KEY"]},
+    {"id": "gemini", "name": "Google Gemini Live", "stack": "Gemini native-audio model, speech in and speech out, a man's voice", "keys": ["GEMINI_API_KEY"]},
 ]
 IDS = {p["id"] for p in PROVIDERS}
 
@@ -345,7 +346,63 @@ def openai(lang: str, max_seconds: int) -> dict:
     return {"client_secret": made["value"], "url": "https://api.openai.com/v1/realtime/calls", "opening": lab_prompt.opening()}
 
 
-STARTERS = {"vapi": vapi, "retell": retell, "ultravox": ultravox, "elevenlabs": elevenlabs, "deepgram": deepgram, "openai": openai}
+# ------------------------------------------------------------------ 7. Google Gemini Live: the socket runs through this server (same sound path as Deepgram)
+
+GEMINI_WS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent"
+_gemini_model: dict[str, str] = {}
+
+
+def gemini_model() -> str:
+    """The model from lab_config.json, or the newest native-audio Live model this key can use."""
+    wanted = lab_store.option("gemini", "model")
+    if wanted:
+        return wanted
+    if "m" not in _gemini_model:
+        names: list[str] = []
+        try:
+            found = _send("GET", "https://generativelanguage.googleapis.com/v1beta/models", {}, params={"key": key("GEMINI_API_KEY"), "pageSize": 1000})
+            for m in (found.get("models", []) if isinstance(found, dict) else []):
+                if "bidiGenerateContent" in (m.get("supportedGenerationMethods") or []):
+                    names.append(str(m.get("name", "")).removeprefix("models/"))
+        except ProviderError:
+            names = []
+        audio = sorted([n for n in names if "native-audio" in n], reverse=True)
+        _gemini_model["m"] = (audio or names or ["gemini-2.5-flash-native-audio-preview-09-2025"])[0]
+    return _gemini_model["m"]
+
+
+def _gemini_schema(node):  # noqa: ANN001, ANN202
+    if isinstance(node, dict):
+        return {k: (v.upper() if k == "type" and isinstance(v, str) else _gemini_schema(v)) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_gemini_schema(v) for v in node]
+    return node
+
+
+def gemini_setup(rich: bool = True) -> dict:
+    opt = lambda name, default: lab_store.option("gemini", name, default)  # noqa: E731
+    setup = {
+        "model": f"models/{gemini_model()}",
+        "generationConfig": {"responseModalities": ["AUDIO"], "temperature": 0.8,
+                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": opt("voice", "Umbriel")}}}},
+        "systemInstruction": {"parts": [{"text": lab_prompt.prompt()}]},
+        "tools": [{"functionDeclarations": [{"name": t["name"], "description": t["description"], "parameters": _gemini_schema(_schema(t))}
+                                            for t in lab_prompt.TOOLS]}],
+        "inputAudioTranscription": {},
+        "outputAudioTranscription": {},
+    }
+    if rich:   # extras some models refuse: the socket retries without them
+        setup["enableAffectiveDialog"] = True
+        setup["realtimeInputConfig"] = {"automaticActivityDetection": {"startOfSpeechSensitivity": "START_SENSITIVITY_HIGH",
+                                                                       "endOfSpeechSensitivity": "END_SENSITIVITY_LOW", "silenceDurationMs": 700}}
+    return {"setup": setup}
+
+
+def gemini(lang: str, max_seconds: int) -> dict:
+    return {"socket": "/lab/ws/gemini", "input_rate": 16000, "output_rate": 24000}
+
+
+STARTERS = {"gemini": gemini, "vapi": vapi, "retell": retell, "ultravox": ultravox, "elevenlabs": elevenlabs, "deepgram": deepgram, "openai": openai}
 
 
 def start(provider: str, max_seconds: int, lang: str = "en") -> dict:

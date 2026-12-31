@@ -5,6 +5,7 @@ Keys are read from .env only and are never printed, logged or returned.
 """
 
 import asyncio
+import base64
 import json
 import logging
 import re
@@ -335,6 +336,112 @@ async def deepgram_socket(ws: WebSocket, lang: str = "en") -> None:
         pass
     except Exception as e:  # noqa: BLE001
         log.warning("lab: Deepgram socket ended (%s)", type(e).__name__)
+    finally:
+        await up.close()
+        try:
+            await ws.close()
+        except RuntimeError:
+            pass
+
+
+def _gemini_json(message) -> dict:  # noqa: ANN001
+    try:
+        return json.loads(message.decode() if isinstance(message, bytes) else message)
+    except (ValueError, UnicodeDecodeError):
+        return {}
+
+
+async def _gemini_open():  # noqa: ANN202
+    """Connect and send the setup; if the model refuses the extras, connect again without them."""
+    url = f"{lab_providers.GEMINI_WS}?key={lab_providers.key('GEMINI_API_KEY')}"
+    reason = ""
+    for rich in (True, False):
+        up = await _upstream(url, {})
+        await up.send(json.dumps(lab_providers.gemini_setup(rich)))
+        try:
+            while True:
+                m = _gemini_json(await asyncio.wait_for(up.recv(), timeout=15))
+                if "setupComplete" in m:
+                    return up, ""
+        except Exception as e:  # noqa: BLE001
+            reason = getattr(e, "reason", "") or getattr(getattr(e, "rcvd", None), "reason", "") or type(e).__name__
+            await up.close()
+    return None, str(reason)
+
+
+@router.websocket("/lab/ws/gemini")
+async def gemini_socket(ws: WebSocket, lang: str = "en") -> None:
+    """Browser <-> this server <-> Google Gemini Live. Same messages to the page as the Deepgram socket, so one page adapter serves both."""
+    await ws.accept()
+    if lab_providers.missing("gemini"):
+        await ws.close(code=4400, reason="Add GEMINI_API_KEY to .env")
+        return
+    try:
+        up, reason = await _gemini_open()
+    except Exception as e:  # noqa: BLE001
+        up, reason = None, type(e).__name__
+    if up is None:
+        log.warning("lab: Gemini socket did not open (%s)", reason)
+        await ws.send_text(json.dumps({"type": "Error", "description": f"Gemini did not start: {reason or 'no answer'}. Check GEMINI_API_KEY."}))
+        await ws.close()
+        return
+    said = {"user": "", "agent": ""}
+
+    async def flush(role: str) -> None:
+        if said[role].strip():
+            await ws.send_text(json.dumps({"type": "ConversationText", "role": "user" if role == "user" else "assistant", "content": said[role].strip()}))
+        said[role] = ""
+
+    try:
+        await ws.send_text(json.dumps({"type": "SettingsApplied"}))
+        await up.send(json.dumps({"clientContent": {"turns": [{"role": "user", "parts": [{"text":
+            f'(The owner just picked up the phone. Say your opening line now, relaxed and natural: "{lab_prompt.opening()}")'}]}],
+            "turnComplete": True}}))
+
+        async def up_from_browser() -> None:
+            while True:
+                message = await ws.receive()
+                if message["type"] == "websocket.disconnect":
+                    return
+                if message.get("bytes") is not None:
+                    await up.send(json.dumps({"realtimeInput": {"audio": {"data": base64.b64encode(message["bytes"]).decode(),
+                                                                          "mimeType": "audio/pcm;rate=16000"}}}))
+
+        async def down_to_browser() -> None:
+            async for raw in up:
+                m = _gemini_json(raw)
+                content = m.get("serverContent") or {}
+                if content.get("interrupted"):
+                    await ws.send_text(json.dumps({"type": "UserStartedSpeaking"}))
+                    await flush("agent")
+                if (content.get("inputTranscription") or {}).get("text"):
+                    said["user"] += content["inputTranscription"]["text"]
+                if (content.get("outputTranscription") or {}).get("text"):
+                    await flush("user")
+                    said["agent"] += content["outputTranscription"]["text"]
+                for part in (content.get("modelTurn") or {}).get("parts") or []:
+                    data = (part.get("inlineData") or {}).get("data")
+                    if data:
+                        await ws.send_bytes(base64.b64decode(data))
+                if content.get("turnComplete") or content.get("generationComplete"):
+                    await flush("user")
+                    await flush("agent")
+                calls = (m.get("toolCall") or {}).get("functionCalls") or []
+                if calls:
+                    answers = []
+                    for c in calls:
+                        result = await asyncio.to_thread(run_tool, c.get("name", ""), c.get("args") or {})
+                        answers.append({"id": c.get("id"), "name": c.get("name"), "response": {"result": result}})
+                    await up.send(json.dumps({"toolResponse": {"functionResponses": answers}}))
+
+        tasks = [asyncio.create_task(up_from_browser()), asyncio.create_task(down_to_browser())]
+        await asyncio.wait(tasks, timeout=lab_store.max_call_seconds() + 20, return_when=asyncio.FIRST_COMPLETED)
+        for t in tasks:
+            t.cancel()
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:  # noqa: BLE001
+        log.warning("lab: Gemini socket ended (%s)", type(e).__name__)
     finally:
         await up.close()
         try:

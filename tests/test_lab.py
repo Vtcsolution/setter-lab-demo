@@ -24,7 +24,7 @@ def client():
 def test_page_and_state(client):
     assert client.get("/lab").status_code == 200
     s = client.get("/lab/api/state").json()
-    assert len(s["providers"]) == 6 and all(not p["ready"] for p in s["providers"])
+    assert len(s["providers"]) == 7 and all(not p["ready"] for p in s["providers"])
     assert s["persona"] == "Jake" and s["opening"] == "Hey, is this Summit Remodeling in Texas?"
     assert "calendly_token" not in s["details"] and s["details"]["calendly_connected"] is False
 
@@ -109,3 +109,13 @@ def test_every_provider_gets_the_calendar_tools_and_a_mans_voice(monkeypatch):
     assert settings["agent"]["think"]["functions"][1]["name"] == "book_appointment" and settings["agent"]["speak"]["provider"]["model"] == "aura-2-arcas-en"
     oa = next(b for u, b in sent if "client_secrets" in u)
     assert oa["session"]["audio"]["output"]["voice"] == "cedar" and len(oa["session"]["tools"]) == 2
+
+
+def test_gemini_setup_has_the_setter_the_tools_and_a_mans_voice(monkeypatch):
+    from app import lab_providers
+    monkeypatch.setattr(lab_providers, "gemini_model", lambda: "gemini-test-native-audio")
+    s = lab_providers.gemini_setup()["setup"]
+    assert s["model"] == "models/gemini-test-native-audio" and s["generationConfig"]["responseModalities"] == ["AUDIO"]
+    fns = s["tools"][0]["functionDeclarations"]
+    assert [f["name"] for f in fns] == ["check_availability", "book_appointment"] and fns[0]["parameters"]["type"] == "OBJECT"
+    assert "enableAffectiveDialog" not in lab_providers.gemini_setup(rich=False)["setup"]

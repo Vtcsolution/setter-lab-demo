@@ -36,6 +36,11 @@
       "llm": "gpt-4.1-mini",
       "stt": "nova-3",
       "voice": "aura-2-arcas-en"
+    },
+    "gemini": {
+      "price_per_minute": 0.03,
+      "model": "",
+      "voice": "Umbriel"
     }
   },
   "_voices": "Man's voice: ElevenLabs 'Chris' (casual, down-to-earth American). Other natural ones: Eric cjVigY5qzO86Huf0OWal, Will bIHbv24MWmeRgasZH58o, Brian nPczCjzI2devNBz1zQrb."

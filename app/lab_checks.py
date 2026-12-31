@@ -183,7 +183,21 @@ def deepgram() -> dict:
     return ok()
 
 
-CHECKS = {"retell": retell, "ultravox": ultravox, "openai": openai, "elevenlabs": elevenlabs, "vapi": vapi, "deepgram": deepgram}
+def gemini() -> dict:
+    k = lab_providers.key("GEMINI_API_KEY")
+    if not k:
+        return out("missing", "No key yet.", "Paste the key from aistudio.google.com (API keys) on the line GEMINI_API_KEY= in .env, then restart the demo.")
+    status, _, _ = _ask("https://generativelanguage.googleapis.com/v1beta/models", {}, {"key": k, "pageSize": 1})
+    if status == 0:
+        return unreachable("Google Gemini")
+    if status in (400, 401, 403):
+        return wrong("GEMINI_API_KEY", "aistudio.google.com, API keys")
+    if status != 200:
+        return odd("Google Gemini", status)
+    return ok("The free tier has a daily limit; the first call says so if it is used up.")
+
+
+CHECKS = {"gemini": gemini, "retell": retell, "ultravox": ultravox, "openai": openai, "elevenlabs": elevenlabs, "vapi": vapi, "deepgram": deepgram}
 
 
 def check(provider: str) -> dict:
