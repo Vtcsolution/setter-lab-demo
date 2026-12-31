@@ -45,7 +45,8 @@ def missing(provider: str) -> list[str]:
 
 
 def tool_url(name: str) -> str:
-    return f"{public_url()}/lab/tool/{name}?k={lab_store.tool_secret()}"
+    # the secret is part of the path: Ultravox refuses an address with a query string
+    return f"{public_url()}/lab/tool/{lab_store.tool_secret()}/{name}"
 
 
 def _send(method: str, url: str, headers: dict, body: dict | None = None, params: dict | None = None) -> dict | list:
@@ -90,7 +91,7 @@ def vapi(lang: str, max_seconds: int) -> dict:
         "firstMessage": lab_prompt.opening(),
         "firstMessageMode": "assistant-speaks-first",
         "maxDurationSeconds": max_seconds,
-        "clientMessages": ["transcript", "speech-update", "user-interrupted", "tool-calls"],
+        "clientMessages": ["transcript", "speech-update", "status-update", "user-interrupted", "tool-calls"],
         "stopSpeakingPlan": {"numWords": 0, "voiceSeconds": 0.2, "backoffSeconds": 1},
         "startSpeakingPlan": {"waitSeconds": 0.4, "smartEndpointingPlan": {"provider": "vapi"},
                               "transcriptionEndpointingPlan": {"onPunctuationSeconds": 0.1, "onNoPunctuationSeconds": 1.5, "onNumberSeconds": 0.5}},

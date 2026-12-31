@@ -248,6 +248,11 @@ def _args_from(body: dict) -> tuple[dict, str | None]:
     return {k: v for k, v in body.items() if k not in ("call", "name")}, None   # ElevenLabs, Ultravox, Deepgram
 
 
+@router.post("/lab/tool/{k}/{name}")
+async def provider_tool_path(k: str, name: str, request: Request) -> dict:
+    return await provider_tool(name, request, k)
+
+
 @router.post("/lab/tool/{name}")
 async def provider_tool(name: str, request: Request, k: str = "") -> dict:
     if not k or k != lab_store.tool_secret():

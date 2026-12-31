@@ -2,7 +2,6 @@
 // The session comes from our server: it never holds a secret key, only a short-lived call token.
 // SDK versions are pinned; they load only when that provider's call starts.
 const SDK = {
-  vapi: 'https://esm.sh/@vapi-ai/web@3.1.1',
   retell: 'https://esm.sh/retell-client-js-sdk@3.0.5',
   ultravox: 'https://esm.sh/ultravox-client@0.6.0',
   elevenlabs: 'https://esm.sh/@elevenlabs/client@1.42.1',
@@ -11,25 +10,80 @@ const wsUrl = path => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${loca
 const text = v => (typeof v === 'string' ? v : (v && (v.message || v.errorMsg || v.error?.message || v.error?.msg || v.error)) || 'the call failed');
 
 // ---------------------------------------------------------------- 1. Vapi
-async function vapi(ev) {
-  const Vapi = (await import(SDK.vapi)).default;
-  const client = new Vapi(ev.session.public_key);
-  let n = 0;
-  client.on('call-start', ev.connected);
-  client.on('call-end', ev.ended);
-  client.on('speech-start', () => ev.agentSpeaking(true));
-  client.on('speech-end', () => ev.agentSpeaking(false));
-  client.on('message', m => {
-    if (m.type !== 'transcript') return;
-    const role = m.role === 'assistant' ? 'agent' : 'user';
-    const final = m.transcriptType === 'final';
-    ev.transcript(role, m.transcript, final, `${role}-${n}`);
-    if (final) n += 1;
+// No Vapi SDK: through esm.sh its call library hung at "Connecting". We create the web call with
+// Vapi's own API (public key only) and join the room with Daily's official script, as the SDK does.
+const DAILY = 'https://unpkg.com/@daily-co/daily-js@0.94.0/dist/daily.js';
+function loadScript(src, name) {
+  if (window[name]) return Promise.resolve(window[name]);
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => (window[name] ? ok(window[name]) : no(new Error('the call library did not load')));
+    s.onerror = () => no(new Error('the call library did not load'));
+    document.head.appendChild(s);
   });
-  client.on('error', e => ev.error(String(text(e))));
-  client.on('call-start-failed', e => ev.error(String(text(e))));
-  await client.start(ev.session.assistant);
-  return { stop: () => client.stop() };
+}
+async function vapi(ev) {
+  const r = await fetch('https://api.vapi.ai/call/web', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${ev.session.public_key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ assistant: ev.session.assistant }),
+  });
+  const web = await r.json().catch(() => ({}));
+  if (!r.ok || !web.webCallUrl) throw new Error(`Vapi answered ${r.status}: ${text(web)}`);
+  const Daily = await loadScript(DAILY, 'Daily');
+  const call = Daily.createCallObject({ audioSource: true, videoSource: false });
+  const players = {};
+  let started = false, done = false, n = 0;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    Object.values(players).forEach(a => a.remove());
+    call.destroy().catch(() => {});
+    ev.ended();
+  };
+  call.on('left-meeting', finish);
+  call.on('error', e => ev.error(String(text(e))));
+  call.on('participant-joined', e => {
+    if (!e?.participant || e.participant.local) return;
+    call.updateParticipant(e.participant.session_id, { setSubscribedTracks: { audio: true, video: false } });
+  });
+  call.on('participant-left', e => {
+    const id = e?.participant?.session_id;
+    if (players[id]) { players[id].remove(); delete players[id]; }
+  });
+  call.on('track-started', async e => {
+    const p = e?.participant;
+    if (!p || p.local || p.user_name !== 'Vapi Speaker' || e.track.kind !== 'audio') return;
+    players[p.session_id]?.remove();
+    const a = document.createElement('audio');
+    a.autoplay = true;
+    a.srcObject = new MediaStream([e.track]);
+    document.body.appendChild(a);
+    players[p.session_id] = a;
+    try { await a.play(); } catch { ev.error('The browser blocked the sound: click the page and press Start again.'); }
+    call.sendAppMessage('playable');   // Vapi waits for this before the agent speaks
+  });
+  call.on('app-message', e => {
+    if (!e) return;
+    if (e.data === 'listening') { if (!started) { started = true; ev.connected(); } return; }
+    let m;
+    try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.type === 'transcript') {
+      const role = m.role === 'assistant' ? 'agent' : 'user';
+      const final = m.transcriptType === 'final';
+      ev.transcript(role, m.transcript, final, `${role}-${n}`);
+      if (final) n += 1;
+    } else if (m.type === 'speech-update' && m.role === 'assistant') {
+      ev.agentSpeaking(m.status === 'started');
+    } else if (m.type === 'status-update' && m.status === 'ended') {
+      call.leave().catch(finish);
+    }
+  });
+  const token = web.transport?.callToken;
+  await call.join({ url: web.webCallUrl, ...(token ? { token } : {}), subscribeToTracksAutomatically: false });
+  return { stop: () => call.leave().catch(finish) };
 }
 
 // ---------------------------------------------------------------- 2. Retell (voice through its SDK, live words through our server)

@@ -52,7 +52,7 @@ def test_sample_calendar_books_through_each_provider_shape(client):
     k = lab_store.tool_secret()
     assert client.post("/lab/tool/check_availability", json={"timezone": "Eastern"}).status_code == 403
     # Retell shape
-    r = client.post(f"/lab/tool/check_availability?k={k}", json={"call": {}, "name": "check_availability", "args": {"timezone": "Eastern"}}).json()
+    r = client.post(f"/lab/tool/{k}/check_availability", json={"call": {}, "name": "check_availability", "args": {"timezone": "Eastern"}}).json()
     assert "Open times in America/New_York" in r["result"]
     start = r["result"].split("start_time ")[1].split()[0]
     # Vapi shape
@@ -100,7 +100,7 @@ def test_every_provider_gets_the_calendar_tools_and_a_mans_voice(monkeypatch):
     for pid in ("retell", "elevenlabs", "ultravox", "openai", "vapi"):
         lab_providers.start(pid, 600)
     blob = json.dumps(sent)
-    assert blob.count("book_appointment") >= 4 and "/lab/tool/book_appointment?k=" in blob
+    assert blob.count("book_appointment") >= 4 and f"/lab/tool/{lab_store.tool_secret()}/book_appointment" in blob and "?k=" not in blob
     retell_agent = next(b for u, b in sent if "create-agent" in u)
     assert retell_agent["voice_id"] == "m1"
     vapi = lab_providers.vapi("en", 600)
