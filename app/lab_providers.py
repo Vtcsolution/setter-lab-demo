@@ -85,15 +85,17 @@ def vapi(lang: str, max_seconds: int) -> dict:
     assistant = {
         "name": "Setter lab",
         "transcriber": {"provider": "deepgram", "model": opt("stt", "nova-3"), "language": "en"},
-        "model": {"provider": "openai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.5,
+        "model": {"provider": "openai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.7, "maxTokens": 160,
                   "messages": [{"role": "system", "content": lab_prompt.prompt()}], "tools": tools},
-        "voice": {"provider": "11labs", "voiceId": eleven_voice(), "model": opt("tts", "eleven_flash_v2_5")},
+        "voice": {"provider": "11labs", "voiceId": eleven_voice(), "model": opt("tts", "eleven_turbo_v2_5"),
+                  "speed": float(opt("speed", 0.88)), "stability": 0.4, "similarityBoost": 0.8},
+        "backgroundSound": "off",
         "firstMessage": lab_prompt.opening(),
         "firstMessageMode": "assistant-speaks-first",
         "maxDurationSeconds": max_seconds,
         "clientMessages": ["transcript", "speech-update", "status-update", "user-interrupted", "tool-calls"],
-        "stopSpeakingPlan": {"numWords": 0, "voiceSeconds": 0.2, "backoffSeconds": 1},
-        "startSpeakingPlan": {"waitSeconds": 0.4, "smartEndpointingPlan": {"provider": "vapi"},
+        "stopSpeakingPlan": {"numWords": 0, "voiceSeconds": 0.25, "backoffSeconds": 1.2},
+        "startSpeakingPlan": {"waitSeconds": 0.8, "smartEndpointingPlan": {"provider": "vapi"},
                               "transcriptionEndpointingPlan": {"onPunctuationSeconds": 0.1, "onNoPunctuationSeconds": 1.5, "onNumberSeconds": 0.5}},
     }
     return {"public_key": key("VAPI_PUBLIC_KEY"), "assistant": assistant}
@@ -135,22 +137,23 @@ def retell_agent(max_seconds: int) -> str:
         tools.append({"type": "end_call", "name": "end_call", "description": "End the call when the talk is over or they ask to stop."})
         llm = _retell("POST", "/create-retell-llm", {
             "start_speaker": "agent", "general_prompt": words, "begin_message": lab_prompt.opening(), "general_tools": tools,
-            "model_config": {"type": "cascading", "primary": {"model": model}, "temperature": 0.5},
+            "model_config": {"type": "cascading", "primary": {"model": model}, "temperature": 0.7},
         })
         body = {
             "agent_name": "Setter lab",
             "response_engine": {"type": "retell-llm", "llm_id": llm["llm_id"]},
             "voice_id": voice["voice_id"],
             "language": "en-US",
-            "interruption_sensitivity": 1,
-            "responsiveness": 0.9,
+            "interruption_sensitivity": 0.85,
+            "responsiveness": 0.7,
+            "voice_speed": float(lab_store.option("retell", "speed", 0.88)),
             "enable_backchannel": True,
-            "backchannel_frequency": 0.6,
+            "backchannel_frequency": 0.4,
             "max_call_duration_ms": max(60000, max_seconds * 1000),
             "end_call_after_silence_ms": 30000,
         }
         if (voice.get("provider") or "").lower() == "elevenlabs":
-            body["voice_model"] = "eleven_flash_v2_5"
+            body["voice_model"] = "eleven_turbo_v2_5"
         agent = _retell("POST", "/create-agent", body)
         lab_store.set_agent("retell", {"mark": mark, "agent_id": agent["agent_id"], "llm_id": llm["llm_id"]})
         return agent["agent_id"]
@@ -205,10 +208,10 @@ def ultravox(lang: str, max_seconds: int) -> dict:
         "systemPrompt": lab_prompt.prompt(),
         "model": lab_store.option("ultravox", "model", "ultravox-v0.7"),
         "languageHint": "en",
-        "temperature": 0.5,
+        "temperature": 0.7,
         "maxDuration": f"{max_seconds}s",
         "firstSpeakerSettings": {"agent": {"text": lab_prompt.opening()}},
-        "vadSettings": {"turnEndpointDelay": "0.416s", "minimumInterruptionDuration": "0.09s"},
+        "vadSettings": {"turnEndpointDelay": "0.64s", "minimumInterruptionDuration": "0.2s"},
         "selectedTools": tools,
     }
     voice = _ultravox_voice()
@@ -238,7 +241,7 @@ def _eleven_tool(t: dict) -> dict:
 
 def eleven_agent(max_seconds: int) -> str:
     llm, voice = lab_store.option("elevenlabs", "llm", "gemini-3.5-flash-lite"), eleven_voice()
-    tts = lab_store.option("elevenlabs", "tts_english", "eleven_flash_v2")
+    tts = lab_store.option("elevenlabs", "tts_english", "eleven_turbo_v2")
     words = lab_prompt.prompt()
     mark = _fingerprint(words, lab_prompt.opening(), llm, tts, voice, max_seconds, tool_url("x"))
 
@@ -246,9 +249,10 @@ def eleven_agent(max_seconds: int) -> str:
         return _eleven("POST", "/agents/create", {
             "name": "Setter lab",
             "conversation_config": {
-                "agent": {"first_message": lab_prompt.opening(), "language": "en", "prompt": {"prompt": words, "llm": llm, "temperature": 0.5, **prompt_part}},
-                "tts": {"voice_id": voice, "model_id": tts},
-                "turn": {"turn_timeout": 7, "turn_eagerness": "normal"},
+                "agent": {"first_message": lab_prompt.opening(), "language": "en", "prompt": {"prompt": words, "llm": llm, "temperature": 0.7, **prompt_part}},
+                "tts": {"voice_id": voice, "model_id": tts, "speed": float(lab_store.option("elevenlabs", "speed", 0.88)),
+                        "stability": 0.4, "similarity_boost": 0.8},
+                "turn": {"turn_timeout": 7, "turn_eagerness": "patient"},
                 "conversation": {"max_duration_seconds": max(60, max_seconds),
                                  "client_events": ["audio", "interruption", "user_transcript", "agent_response", "agent_response_correction"]},
             },
@@ -288,7 +292,7 @@ def deepgram_settings(lang: str) -> tuple[dict, str]:
         "audio": {"input": {"encoding": "linear16", "sample_rate": 16000}, "output": {"encoding": "linear16", "sample_rate": 24000, "container": "none"}},
         "agent": {
             "listen": {"provider": {"type": "deepgram", "model": opt("stt", "nova-3"), "language": "en", "smart_format": True}},
-            "think": {"provider": {"type": "open_ai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.5}, "prompt": lab_prompt.prompt(),
+            "think": {"provider": {"type": "open_ai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.7}, "prompt": lab_prompt.prompt(),
                       "functions": functions},
             "speak": {"provider": {"type": "deepgram", "model": opt("voice", "aura-2-apollo-en")}},
             "greeting": lab_prompt.opening(),
@@ -312,8 +316,8 @@ def openai(lang: str, max_seconds: int) -> dict:
             "tools": tools, "tool_choice": "auto",
             "audio": {
                 "input": {"transcription": {"model": opt("transcribe", "gpt-4o-mini-transcribe"), "language": "en"},
-                          "turn_detection": {"type": "semantic_vad", "eagerness": "auto", "create_response": True, "interrupt_response": True}},
-                "output": {"voice": opt("voice", "cedar")},
+                          "turn_detection": {"type": "semantic_vad", "eagerness": "low", "create_response": True, "interrupt_response": True}},
+                "output": {"voice": opt("voice", "cedar"), "speed": float(opt("speed", 0.9))},
             },
         },
     })
