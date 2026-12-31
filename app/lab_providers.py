@@ -12,13 +12,15 @@ import os
 import threading
 
 import httpx
+import logging
 
 from . import lab_prompt, lab_store
 from .config import public_url
 
 TIMEOUT = 30
 LANGS = ("en",)
-_lock = threading.Lock()
+_lock = threading.RLock()
+log = logging.getLogger("setter.lab")
 retell_calls: set[str] = set()
 
 
@@ -69,9 +71,52 @@ def _fingerprint(*parts) -> str:  # noqa: ANN002
     return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
+CHRIS = "iP95p4xoKVk53GoZ742B"   # ElevenLabs' own casual American man: the fallback
+
+
 def eleven_voice() -> str:
-    """A man's voice on ElevenLabs (Chris by default: casual, down-to-earth American); change it in lab_config.json."""
-    return str(lab_store.config().get("elevenlabs_voice_id") or "iP95p4xoKVk53GoZ742B")
+    """The man's voice for ElevenLabs and Deepgram. "auto" in lab_config.json: the most used conversational American man
+    from ElevenLabs' voice library (recorded from real people, far more human than the stock voices), added to the account once."""
+    wanted = str(lab_store.config().get("elevenlabs_voice_id") or "auto")
+    if wanted != "auto":
+        return wanted
+    picked = lab_store.agent("eleven_voice").get("voice_id")
+    if picked:
+        return picked
+    with _lock:
+        picked = lab_store.agent("eleven_voice").get("voice_id")
+        if picked:
+            return picked
+        voice = CHRIS
+        try:
+            mine = _eleven_raw("GET", "/v1/voices")
+            old = next((v for v in (mine.get("voices") or []) if str(v.get("name", "")).startswith("Setter - ")), None)
+            if old:
+                voice = old["voice_id"]
+            else:
+                found = _eleven_raw("GET", "/v1/shared-voices", params={"page_size": 30, "gender": "male", "accent": "american",
+                                                                         "language": "en", "use_cases": "conversational", "sort": "cloned_by_count"})
+                rows = [v for v in (found.get("voices") or []) if v.get("voice_id") and v.get("public_owner_id")]
+                if rows:
+                    top = rows[0]
+                    made = _eleven_raw("POST", f"/v1/voices/add/{top['public_owner_id']}/{top['voice_id']}",
+                                       body={"new_name": f"Setter - {top.get('name', 'voice')}"[:60]})
+                    voice = made.get("voice_id") or CHRIS
+        except ProviderError as e:
+            log.warning("lab: library voice not added, using Chris (%s)", e)
+        lab_store.set_agent("eleven_voice", {"voice_id": voice})
+        return voice
+
+
+def vapi_voice() -> str:
+    """Vapi speaks through its own ElevenLabs account, which may not hold library voices: a stock voice unless lab_config.json names one."""
+    wanted = str(lab_store.config().get("vapi_voice_id") or "")
+    return wanted or CHRIS
+
+
+def _eleven_raw(method: str, path: str, body: dict | None = None, params: dict | None = None) -> dict:
+    got = _send(method, f"https://api.elevenlabs.io{path}", {"xi-api-key": key("ELEVENLABS_API_KEY")}, body, params)
+    return got if isinstance(got, dict) else {}
 
 
 def _schema(t: dict) -> dict:
@@ -89,7 +134,7 @@ def vapi(lang: str, max_seconds: int) -> dict:
         "transcriber": {"provider": "deepgram", "model": opt("stt", "nova-3"), "language": "en"},
         "model": {"provider": "openai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.7, "maxTokens": 160,
                   "messages": [{"role": "system", "content": lab_prompt.prompt()}], "tools": tools},
-        "voice": {"provider": "11labs", "voiceId": eleven_voice(), "model": opt("tts", "eleven_turbo_v2_5"),
+        "voice": {"provider": "11labs", "voiceId": vapi_voice(), "model": opt("tts", "eleven_turbo_v2_5"),
                   "speed": float(opt("speed", 0.9)), "stability": 0.32, "similarityBoost": 0.75, "style": 0.0, "useSpeakerBoost": True},
         "backgroundSound": "off",
         "firstMessage": lab_prompt.opening(),

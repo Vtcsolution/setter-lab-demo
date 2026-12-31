@@ -2,7 +2,7 @@
   "_how_to_edit": "Change a price_per_minute and save; the page shows it on the next reload. Prices are all-in estimates in US dollars from each provider's public price list (same as the Finance Car lab). A model or voice can be changed here too; the next call uses it.",
   "prices_checked": "2026-12-16",
   "max_call_minutes": 20,
-  "elevenlabs_voice_id": "iP95p4xoKVk53GoZ742B",
+  "elevenlabs_voice_id": "auto",
   "providers": {
     "retell": {
       "price_per_minute": 0.1,
@@ -43,5 +43,6 @@
       "voice": "Umbriel"
     }
   },
-  "_voices": "Man's voice: ElevenLabs 'Chris' (casual, down-to-earth American). Other natural ones: Eric cjVigY5qzO86Huf0OWal, Will bIHbv24MWmeRgasZH58o, Brian nPczCjzI2devNBz1zQrb."
+  "_voices": "elevenlabs_voice_id: 'auto' = the most used conversational American man from ElevenLabs' voice library (real recorded voice), added to the account once; or paste any voice id. vapi_voice_id: empty = ElevenLabs Chris. Natural stock men: Chris iP95p4xoKVk53GoZ742B, Eric cjVigY5qzO86Huf0OWal, Brian nPczCjzI2devNBz1zQrb.",
+  "vapi_voice_id": ""
 }
