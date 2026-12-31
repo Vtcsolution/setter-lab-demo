@@ -7,6 +7,7 @@ Written from each provider's public documentation; the Finance Car lab uses the 
 
 import hashlib
 import json
+import re
 import os
 import threading
 
@@ -115,13 +116,15 @@ def _retell_voice() -> dict:
     if wanted:
         return next((v for v in voices if v.get("voice_id") == wanted), {"voice_id": wanted})
 
-    liked = ["chris", "eric", "will", "brian", "adrian"]   # natural, conversational American men first
+    liked = ["chris", "eric", "brian", "adrian", "will", "mark"]   # natural, conversational American men first
+    men = [v for v in voices if (v.get("gender") or "").lower() == "male"] or voices
 
     def score(v: dict) -> int:
-        name = (v.get("voice_name") or "").lower()
-        rank = next((10 - i for i, n in enumerate(liked) if n in name), 0)
-        return (rank * 10 + (4 if (v.get("gender") or "").lower() == "male" else 0) + (3 if (v.get("provider") or "").lower() == "elevenlabs" else 0)
+        words = re.findall(r"[a-z]+", (v.get("voice_name") or "").lower() + " " + (v.get("voice_id") or "").lower())
+        rank = next((10 - i for i, n in enumerate(liked) if n in words), 0)    # whole word: "Chris" is not "Christina"
+        return (rank * 10 + (3 if (v.get("provider") or "").lower() == "elevenlabs" else 0)
                 + (2 if "american" in (v.get("accent") or "").lower() else 0))
+    voices = men
     if not voices:
         raise ProviderError("Retell returned no voices.")
     return max(voices, key=score)
@@ -130,7 +133,7 @@ def _retell_voice() -> dict:
 def retell_agent(max_seconds: int) -> str:
     model = lab_store.option("retell", "llm", "gpt-4.1-mini")
     words = lab_prompt.prompt()
-    mark = _fingerprint(words, lab_prompt.opening(), model, max_seconds, lab_store.option("retell", "voice_id"), tool_url("x"), key("RETELL_API_KEY"), "voices-v2")
+    mark = _fingerprint(words, lab_prompt.opening(), model, max_seconds, lab_store.option("retell", "voice_id"), tool_url("x"), key("RETELL_API_KEY"), "voices-v3")
     with _lock:
         made = lab_store.agent("retell")
         if made.get("mark") == mark and made.get("agent_id"):
@@ -200,9 +203,9 @@ def _ultravox_voice() -> str:
         liked = ["mark", "chris", "eric", "dennis", "brian"]   # natural conversational men first
 
         def rank(v: dict) -> tuple:
-            name = str(v.get("name") or "").lower()
+            words = re.findall(r"[a-z]+", str(v.get("name") or "").lower())
             male = ('"male"' in text(v) or " man" in text(v)) and "female" not in text(v)
-            return (next((i for i, n in enumerate(liked) if n in name), 99), 0 if male else 1)
+            return (0 if male else 1, next((i for i, n in enumerate(liked) if n in words), 99))
         rows.sort(key=rank)
         _ultravox_voice_id["en"] = rows[0]["voiceId"] if rows else ""
     return _ultravox_voice_id["en"]

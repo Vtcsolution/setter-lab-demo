@@ -119,3 +119,12 @@ def test_gemini_setup_has_the_setter_the_tools_and_a_mans_voice(monkeypatch):
     fns = s["tools"][0]["functionDeclarations"]
     assert [f["name"] for f in fns] == ["check_availability", "book_appointment"] and fns[0]["parameters"]["type"] == "OBJECT"
     assert "enableAffectiveDialog" not in lab_providers.gemini_setup(rich=False)["setup"]
+
+
+def test_retell_picks_a_man_not_a_name_that_starts_the_same(monkeypatch):
+    from app import lab_providers
+    voices = [{"voice_id": "11labs-Christina", "voice_name": "Christina", "gender": "female", "provider": "elevenlabs", "accent": "American"},
+              {"voice_id": "11labs-Brian", "voice_name": "Brian", "gender": "male", "provider": "elevenlabs", "accent": "American"},
+              {"voice_id": "openai-Max", "voice_name": "Max", "gender": "male", "provider": "openai", "accent": "American"}]
+    monkeypatch.setattr(lab_providers, "_retell", lambda *a, **k: voices)
+    assert lab_providers._retell_voice()["voice_id"] == "11labs-Brian"
