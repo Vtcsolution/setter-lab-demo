@@ -11,7 +11,7 @@ from app import lab_prompt, lab_providers, lab_store
 @pytest.fixture(autouse=True)
 def fresh_store(tmp_path, monkeypatch):
     monkeypatch.setattr(lab_store, "STATE", tmp_path / "lab.json")
-    for k in ("RETELL_API_KEY", "ULTRAVOX_API_KEY", "OPENAI_API_KEY", "ELEVENLABS_API_KEY", "VAPI_PUBLIC_KEY", "DEEPGRAM_API_KEY", "ANTHROPIC_API_KEY"):
+    for k in ("RETELL_API_KEY", "ULTRAVOX_API_KEY", "OPENAI_API_KEY", "ELEVENLABS_API_KEY", "VAPI_PUBLIC_KEY", "DEEPGRAM_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(k, raising=False)
 
 
