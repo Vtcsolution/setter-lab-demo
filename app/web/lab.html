@@ -4,86 +4,143 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>AI Setter Lab</title>
+<title>AI Setter CRM</title>
 <link rel="stylesheet" href="/assets/lab.css">
 </head>
 <body>
-<header class="top">
-  <div class="logo-text">AI</div>
-  <div>
-    <h1>AI Setter Lab</h1>
-    <p class="muted">Your appointment setter on six voice AI providers. Play the remodeling owner, push back, and watch it book the Google Meet on your calendar.</p>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo-text">AI</div><div><b>AI Setter CRM</b><span>Appointment setter demo</span></div></div>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" data-p="dashboard"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Dashboard</a>
+      <a href="#tester" data-p="tester"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call Tester</a>
+      <a href="#details" data-p="details"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Your Details</a>
+      <a href="#script" data-p="script"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>Sales Script</a>
+      <a href="#calendar" data-p="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar &amp; Bookings</a>
+      <a href="#history" data-p="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 3"/></svg>Call History</a>
+      <a href="#compare" data-p="compare"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Compare Providers</a>
+      <a href="#keys" data-p="keys"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>API Keys</a>
+    </nav>
+    <div class="foot-side">Demo by Greatodeal</div>
+  </aside>
+
+  <div class="content">
+    <header class="pagehead">
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu">Menu</button>
+      <div class="grow"><h1 id="page-title">Dashboard</h1><p id="page-sub"></p></div>
+    </header>
+    <main>
+      <p class="alert" id="alert" hidden></p>
+
+      <!-- Dashboard -->
+      <section class="page" data-page="dashboard" data-title="Dashboard" data-sub="Everything at a glance, and where to start.">
+        <div class="stats" id="stats"></div>
+        <div class="how">
+          <h2>How to test your AI setter</h2>
+          <div class="steps">
+            <a href="#details"><b>Your Details</b>: your setter's name, your company, your closer and the lead the setter calls.</a>
+            <a href="#script"><b>Sales Script</b>: your script is already in. Change anything you like.</a>
+            <a href="#calendar"><b>Calendar &amp; Bookings</b>: connect Calendly so it books on your real calendar (or use the sample calendar).</a>
+            <a href="#tester"><b>Call Tester</b>: press Start call, play the remodeling owner, push back, and let it book the Google Meet.</a>
+            <a href="#compare"><b>Compare Providers</b>: rate each call 1 to 5 and see which voice sounds most human and costs least.</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Call Tester -->
+      <section class="page" data-page="tester" data-title="Call Tester" data-sub="Talk to the same setter on six voice providers. One call at a time.">
+        <div class="how">
+          <ol>
+            <li>Pick a provider that says <b>Ready</b> and press <b>Start call</b>. Allow the microphone.</li>
+            <li>You are the owner of the lead company. Answer like a real owner: busy, "how much?", "not interested", "we tried marketing". Interrupt it.</li>
+            <li>Let it book a time, then press <b>End call</b> and rate it 1 to 5.</li>
+          </ol>
+          <p class="muted small" id="rules"></p>
+        </div>
+        <section class="cards" id="cards"></section>
+      </section>
+
+      <!-- Your Details -->
+      <section class="page details" data-page="details" data-title="Your Details" data-sub="These go into the setter's words on the next call.">
+        <div class="grid">
+          <label>Setter's name<input data-f="agent_name" maxlength="40" placeholder="e.g. Jake"></label>
+          <label>Your company name<input data-f="business_name" maxlength="80" placeholder="e.g. Local Builder"></label>
+          <label>Closer on the Google Meet<input data-f="closer_name" maxlength="40" placeholder="e.g. Nate"></label>
+          <label>Your time zone<input data-f="timezone" maxlength="40" placeholder="e.g. America/Chicago"></label>
+        </div>
+        <h3>The lead the setter calls in the test</h3>
+        <div class="grid">
+          <label>Lead company<input data-f="lead_company" maxlength="80" placeholder="e.g. Summit Remodeling"></label>
+          <label>Lead state<input data-f="lead_state" maxlength="40" placeholder="e.g. Texas"></label>
+          <label>Owner's first name (optional)<input data-f="lead_owner" maxlength="40" placeholder="e.g. Mike"></label>
+        </div>
+        <h3>Extra notes for the setter (optional)</h3>
+        <textarea data-f="extra" rows="4" maxlength="4000" placeholder="Anything else the setter should know or say"></textarea>
+        <div class="row"><button class="btn save-details" type="button">Save</button><span class="small muted saved-note"></span></div>
+      </section>
+
+      <!-- Sales Script -->
+      <section class="page details" data-page="script" data-title="Sales Script" data-sub="The setter follows this in order, in its own words, and handles the objections.">
+        <p class="small muted">[Company Name], [State], [Setter Name] and [Closer Name] are filled in from Your Details.</p>
+        <textarea data-f="script" rows="26" maxlength="60000"></textarea>
+        <div class="row">
+          <button class="btn save-details" type="button">Save</button>
+          <button class="btn plain" id="reset-script" type="button">Put back the original script</button>
+          <span class="small muted saved-note"></span>
+        </div>
+      </section>
+
+      <!-- Calendar -->
+      <section class="page" data-page="calendar" data-title="Calendar &amp; Bookings" data-sub="Where the setter books the Google Meet during the call.">
+        <div class="details">
+          <h2>Calendly</h2>
+          <p class="small muted">Without Calendly the setter books on a sample calendar, so you can test at once. To book on your real calendar: in Calendly open Integrations &amp; apps, then API and webhooks, make a Personal Access Token, and paste it here with the link of the event to book.</p>
+          <div class="grid">
+            <label>Calendly event link<input data-f="calendly_link" maxlength="200" placeholder="https://calendly.com/your-name/10min"></label>
+            <label>Calendly Personal Access Token<input id="cal-token" type="password" maxlength="500" autocomplete="off" placeholder="paste to connect"></label>
+          </div>
+          <div class="row">
+            <button class="btn save-details" type="button">Save</button>
+            <span id="cal-state" class="small"></span>
+            <button class="btn plain" id="cal-remove" type="button" hidden>Remove token</button>
+            <button class="btn plain" id="cal-check" type="button">Show open times</button>
+            <span class="small muted saved-note"></span>
+          </div>
+          <pre class="small" id="cal-out" hidden></pre>
+        </div>
+        <div class="table-box">
+          <h2>Booked meetings</h2>
+          <div class="scroll"><table id="bookings"></table></div>
+        </div>
+      </section>
+
+      <!-- Call History -->
+      <section class="page" data-page="history" data-title="Call History" data-sub="Every test call with its lead score and summary.">
+        <div class="table-box">
+          <div class="row"><h2 class="grow">Every test call</h2><button class="btn plain" id="export" type="button">Download as CSV</button></div>
+          <div class="scroll"><table id="results"></table></div>
+        </div>
+      </section>
+
+      <!-- Compare -->
+      <section class="page" data-page="compare" data-title="Compare Providers" data-sub="Which voice sounds most human, answers fastest and costs least.">
+        <div class="table-box">
+          <div class="best" id="best"></div>
+          <h3>Average for each provider</h3>
+          <div class="scroll"><table id="averages"></table></div>
+        </div>
+      </section>
+
+      <!-- API Keys -->
+      <section class="page" data-page="keys" data-title="API Keys" data-sub="Which voice providers are connected. Keys stay on the server and are never shown.">
+        <div class="how">
+          <div class="row"><button class="btn plain" id="check-all" type="button">Check all keys</button><span class="small muted">Checking is free: no call is started and no credit is spent.</span></div>
+        </div>
+        <div class="keylist" id="keylist"></div>
+      </section>
+    </main>
   </div>
-</header>
-
-<main>
-  <section class="how">
-    <h2>How to test</h2>
-    <ol>
-      <li>Fill in <b>Your details</b> below and press <b>Save</b>. Your script is already in; change anything you like.</li>
-      <li>Pick a provider that says <b>Ready</b> and press <b>Start call</b>. Allow the microphone. The setter calls you as the owner of the lead company.</li>
-      <li>Answer like a real owner: busy, "how much?", "not interested", "we tried marketing". Interrupt it while it talks.</li>
-      <li>Let it book a time. The meeting shows under <b>Booked meetings</b> (and in Calendly when it is connected). Rate the call 1 to 5.</li>
-    </ol>
-    <div class="row">
-      <button class="btn plain" id="check-all" type="button">Check all keys</button>
-      <span class="small muted">Checking a key is free: no call is started and no credit is spent.</span>
-    </div>
-    <p class="muted small" id="rules"></p>
-  </section>
-
-  <section class="details" id="details-box">
-    <div class="row"><h2 class="grow">Your details</h2><span class="small muted" id="saved-note"></span></div>
-    <p class="small muted">Everything here goes into the setter's words on the next call.</p>
-    <div class="grid">
-      <label>Setter's name<input data-f="agent_name" maxlength="40"></label>
-      <label>Your company name<input data-f="business_name" maxlength="80"></label>
-      <label>Closer on the Google Meet<input data-f="closer_name" maxlength="40"></label>
-      <label>Your time zone<input data-f="timezone" maxlength="40" placeholder="America/Chicago"></label>
-      <label>Lead company (who the setter calls)<input data-f="lead_company" maxlength="80"></label>
-      <label>Lead state<input data-f="lead_state" maxlength="40"></label>
-      <label>Owner's first name (optional)<input data-f="lead_owner" maxlength="40"></label>
-    </div>
-    <h3>Calendar</h3>
-    <p class="small muted">Without Calendly the setter books on a sample calendar, so you can test at once. To book on your real calendar: in Calendly go to Integrations &amp; apps, API and webhooks, make a Personal Access Token, and paste it here with the link of the event to book.</p>
-    <div class="grid">
-      <label>Calendly event link<input data-f="calendly_link" maxlength="200" placeholder="https://calendly.com/your-name/10min"></label>
-      <label>Calendly Personal Access Token<input id="cal-token" type="password" maxlength="500" autocomplete="off" placeholder="paste to connect"></label>
-    </div>
-    <div class="row"><span id="cal-state" class="small"></span><button class="btn plain" id="cal-remove" type="button" hidden>Remove token</button><button class="btn plain" id="cal-check" type="button">Show open times</button></div>
-    <pre class="small" id="cal-out" hidden></pre>
-    <h3>Extra notes for the setter (optional)</h3>
-    <textarea data-f="extra" rows="3" maxlength="4000" placeholder="Anything else the setter should know or say"></textarea>
-    <h3>Your script</h3>
-    <textarea data-f="script" rows="14" maxlength="60000"></textarea>
-    <div class="row">
-      <button class="btn" id="save-details" type="button">Save</button>
-      <button class="btn plain" id="reset-script" type="button">Put back the original script</button>
-    </div>
-  </section>
-
-  <p class="alert" id="alert" hidden></p>
-  <section class="cards" id="cards"></section>
-
-  <section class="table-box">
-    <h2>Booked meetings</h2>
-    <div class="scroll"><table id="bookings"></table></div>
-  </section>
-
-  <section class="table-box">
-    <div class="row">
-      <h2 class="grow">Comparison</h2>
-      <button class="btn plain" id="export" type="button">Download as CSV</button>
-    </div>
-    <div class="best" id="best"></div>
-    <h3>Average for each provider</h3>
-    <div class="scroll"><table id="averages"></table></div>
-    <h3>Every test call</h3>
-    <div class="scroll"><table id="results"></table></div>
-  </section>
-</main>
-
-<footer class="foot">Demo by Greatodeal. Test calls use the voice provider accounts on this server.</footer>
+</div>
 <script type="module" src="/assets/lab.js"></script>
 </body>
 </html>

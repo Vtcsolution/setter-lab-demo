@@ -47,6 +47,8 @@ async function checkKey(id) {
   try {
     out.innerHTML = checkHtml(await api('check/' + id, {}));
   } catch (e) { out.innerHTML = `<span class="check bad">${esc(e.message)}</span>`; }
+  const row = document.querySelector(`[data-kc="${id}"]`);
+  if (row) row.innerHTML = out.innerHTML;
 }
 
 function card(p) {
@@ -316,7 +318,44 @@ async function load(keepCards) {
   } else S.providers.forEach(refreshCard);
   tables();
   bookings();
+  dashboard();
+  keyList();
   if (!detailsLoaded) fillDetails(S.details);
+}
+
+// ---------------------------------------------------------------- pages (sidebar)
+
+function showPage() {
+  const id = (location.hash || '#dashboard').slice(1);
+  const page = document.querySelector(`.page[data-page="${id}"]`) || document.querySelector('.page[data-page="dashboard"]');
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p === page));
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === page.dataset.page));
+  $('#page-title').innerHTML = page.dataset.title;
+  $('#page-sub').textContent = page.dataset.sub || '';
+  $('#side').classList.remove('open');
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', showPage);
+$('#menu-btn').onclick = () => $('#side').classList.toggle('open');
+showPage();
+
+function dashboard() {
+  const ready = S.providers.filter(p => p.ready).length;
+  const rated = S.results.filter(r => r.rating);
+  const avg = rated.length ? (rated.reduce((a, r) => a + r.rating, 0) / rated.length).toFixed(1) : 'n/a';
+  const hot = S.results.filter(r => r.lead && r.lead.score === 'Hot').length;
+  const stat = (n, label, href) => `<a class="stat" href="${href}" style="text-decoration:none"><b>${n}</b><span>${label}</span></a>`;
+  $('#stats').innerHTML = stat(`${ready} / ${S.providers.length}`, 'voice providers ready', '#keys') + stat(S.results.length, 'test calls made', '#history')
+    + stat((S.bookings || []).length, 'meetings booked', '#calendar') + stat(hot, 'hot leads', '#history') + stat(avg, 'average "sounds human" (1-5)', '#compare')
+    + stat(S.details.calendly_connected ? 'Calendly' : 'Sample', 'calendar in use', '#calendar');
+}
+
+function keyList() {
+  $('#keylist').innerHTML = S.providers.map(p => `<div class="keyrow"><span class="name">${esc(p.name)}</span>
+    <span class="pill ${p.ready ? 'ready' : 'missing'}">${p.ready ? 'Connected' : 'No key'}</span>
+    <span class="small muted grow">${esc(p.stack)}${p.ready ? '' : `. Add ${esc(p.missing.join(' and '))} to .env on the server.`}</span>
+    <button class="btn plain" type="button" data-ck="${p.id}" ${p.ready ? '' : 'disabled'}>Check key</button><span data-kc="${p.id}">${checkHtml(p.check)}</span></div>`).join('');
+  $('#keylist').querySelectorAll('[data-ck]').forEach(b => { b.onclick = () => checkKey(b.dataset.ck); });
 }
 
 // ---------------------------------------------------------------- the meetings the setter booked
@@ -351,19 +390,19 @@ async function saveDetails(extra) {
   const token = $('#cal-token').value.trim();
   if (token) body.calendly_token = token;
   Object.assign(body, extra || {});
-  const button = $('#save-details');
-  button.disabled = true;
+  const buttons = [...document.querySelectorAll('.save-details')];
+  buttons.forEach(b => { b.disabled = true; });
   try {
     const d = await api('details', body);
     $('#cal-token').value = '';
     fillDetails(d);
-    $('#saved-note').textContent = 'Saved. The next call uses these words.';
+    document.querySelectorAll('.saved-note').forEach(n => { n.textContent = 'Saved. The next call uses these words.'; setTimeout(() => { n.textContent = ''; }, 4000); });
     await load(true);
   } catch (e) { alertBox(e.message); }
-  button.disabled = false;
+  buttons.forEach(b => { b.disabled = false; });
 }
 
-$('#save-details').onclick = () => saveDetails();
+document.querySelectorAll('.save-details').forEach(b => { b.onclick = () => saveDetails(); });
 $('#reset-script').onclick = () => saveDetails({ reset_script: true });
 $('#cal-remove').onclick = () => saveDetails({ calendly_token: '' });
 $('#cal-check').onclick = async () => {
@@ -379,7 +418,7 @@ $('#check-all').onclick = async () => {
   S.providers.forEach(p => { part(p.id, 'checked').innerHTML = '<span class="muted small">Checking...</span>'; });
   try {
     const all = await api('check', {});
-    S.providers.forEach(p => { part(p.id, 'checked').innerHTML = checkHtml(all[p.id]); });
+    S.providers.forEach(p => { part(p.id, 'checked').innerHTML = checkHtml(all[p.id]); const r = document.querySelector(`[data-kc="${p.id}"]`); if (r) r.innerHTML = checkHtml(all[p.id]); });
   } catch (e) { alertBox(e.message); }
   button.disabled = false;
 };
