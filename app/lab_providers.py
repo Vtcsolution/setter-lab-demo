@@ -68,8 +68,8 @@ def _fingerprint(*parts) -> str:  # noqa: ANN002
 
 
 def eleven_voice() -> str:
-    """A man's voice on ElevenLabs (Liam by default); change it in lab_config.json."""
-    return str(lab_store.config().get("elevenlabs_voice_id") or "TX3LPaxmHKxFdv7VOQHJ")
+    """A man's voice on ElevenLabs (Chris by default: casual, down-to-earth American); change it in lab_config.json."""
+    return str(lab_store.config().get("elevenlabs_voice_id") or "iP95p4xoKVk53GoZ742B")
 
 
 def _schema(t: dict) -> dict:
@@ -88,7 +88,7 @@ def vapi(lang: str, max_seconds: int) -> dict:
         "model": {"provider": "openai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.7, "maxTokens": 160,
                   "messages": [{"role": "system", "content": lab_prompt.prompt()}], "tools": tools},
         "voice": {"provider": "11labs", "voiceId": eleven_voice(), "model": opt("tts", "eleven_turbo_v2_5"),
-                  "speed": float(opt("speed", 0.88)), "stability": 0.4, "similarityBoost": 0.8},
+                  "speed": float(opt("speed", 0.9)), "stability": 0.32, "similarityBoost": 0.75, "style": 0.0, "useSpeakerBoost": True},
         "backgroundSound": "off",
         "firstMessage": lab_prompt.opening(),
         "firstMessageMode": "assistant-speaks-first",
@@ -114,8 +114,12 @@ def _retell_voice() -> dict:
     if wanted:
         return next((v for v in voices if v.get("voice_id") == wanted), {"voice_id": wanted})
 
+    liked = ["chris", "eric", "will", "brian", "adrian"]   # natural, conversational American men first
+
     def score(v: dict) -> int:
-        return ((4 if (v.get("gender") or "").lower() == "male" else 0) + (3 if (v.get("provider") or "").lower() == "elevenlabs" else 0)
+        name = (v.get("voice_name") or "").lower()
+        rank = next((10 - i for i, n in enumerate(liked) if n in name), 0)
+        return (rank * 10 + (4 if (v.get("gender") or "").lower() == "male" else 0) + (3 if (v.get("provider") or "").lower() == "elevenlabs" else 0)
                 + (2 if "american" in (v.get("accent") or "").lower() else 0))
     if not voices:
         raise ProviderError("Retell returned no voices.")
@@ -125,7 +129,7 @@ def _retell_voice() -> dict:
 def retell_agent(max_seconds: int) -> str:
     model = lab_store.option("retell", "llm", "gpt-4.1-mini")
     words = lab_prompt.prompt()
-    mark = _fingerprint(words, lab_prompt.opening(), model, max_seconds, lab_store.option("retell", "voice_id"), tool_url("x"), key("RETELL_API_KEY"))
+    mark = _fingerprint(words, lab_prompt.opening(), model, max_seconds, lab_store.option("retell", "voice_id"), tool_url("x"), key("RETELL_API_KEY"), "voices-v2")
     with _lock:
         made = lab_store.agent("retell")
         if made.get("mark") == mark and made.get("agent_id"):
@@ -146,7 +150,8 @@ def retell_agent(max_seconds: int) -> str:
             "language": "en-US",
             "interruption_sensitivity": 1,
             "responsiveness": 0.7,
-            "voice_speed": float(lab_store.option("retell", "speed", 0.88)),
+            "voice_speed": float(lab_store.option("retell", "speed", 0.9)),
+            "voice_temperature": 1.2,
             "enable_backchannel": True,
             "backchannel_frequency": 0.4,
             "max_call_duration_ms": max(60000, max_seconds * 1000),
@@ -191,8 +196,13 @@ def _ultravox_voice() -> str:
         except ProviderError:
             rows = []
         text = lambda v: json.dumps(v).lower()  # noqa: E731
-        rows = [v for v in rows if "inworld" in text(v)] or rows
-        rows.sort(key=lambda v: 0 if ('"male"' in text(v) or " man" in text(v)) and "female" not in text(v) else 1)
+        liked = ["mark", "chris", "eric", "dennis", "brian"]   # natural conversational men first
+
+        def rank(v: dict) -> tuple:
+            name = str(v.get("name") or "").lower()
+            male = ('"male"' in text(v) or " man" in text(v)) and "female" not in text(v)
+            return (next((i for i, n in enumerate(liked) if n in name), 99), 0 if male else 1)
+        rows.sort(key=rank)
         _ultravox_voice_id["en"] = rows[0]["voiceId"] if rows else ""
     return _ultravox_voice_id["en"]
 
@@ -250,8 +260,8 @@ def eleven_agent(max_seconds: int) -> str:
             "name": "Setter lab",
             "conversation_config": {
                 "agent": {"first_message": lab_prompt.opening(), "language": "en", "prompt": {"prompt": words, "llm": llm, "temperature": 0.7, **prompt_part}},
-                "tts": {"voice_id": voice, "model_id": tts, "speed": float(lab_store.option("elevenlabs", "speed", 0.88)),
-                        "stability": 0.4, "similarity_boost": 0.8},
+                "tts": {"voice_id": voice, "model_id": tts, "speed": float(lab_store.option("elevenlabs", "speed", 0.9)),
+                        "stability": 0.32, "similarity_boost": 0.75},
                 "turn": {"turn_timeout": 7, "turn_eagerness": "patient"},
                 "conversation": {"max_duration_seconds": max(60, max_seconds),
                                  "client_events": ["audio", "interruption", "user_transcript", "agent_response", "agent_response_correction"]},
@@ -283,6 +293,17 @@ def elevenlabs(lang: str, max_seconds: int) -> dict:
 DEEPGRAM_URL = "wss://agent.deepgram.com/v1/agent/converse"
 
 
+def _deepgram_speak(opt):  # noqa: ANN001, ANN202
+    """ElevenLabs' man's voice when its key is there (far more human), Deepgram Aura as the fallback."""
+    aura = {"provider": {"type": "deepgram", "model": opt("voice", "aura-2-arcas-en")}}
+    eleven = key("ELEVENLABS_API_KEY")
+    if not eleven or opt("eleven_voice", "on") == "off":
+        return aura
+    return [{"provider": {"type": "eleven_labs", "model_id": "eleven_turbo_v2_5", "language_code": "en"},
+             "endpoint": {"url": f"wss://api.elevenlabs.io/v1/text-to-speech/{eleven_voice()}/multi-stream-input",
+                          "headers": {"xi-api-key": eleven}}}, aura]
+
+
 def deepgram_settings(lang: str) -> tuple[dict, str]:
     opt = lambda name, default: lab_store.option("deepgram", name, default)  # noqa: E731
     functions = [{"name": t["name"], "description": t["description"], "parameters": _schema(t),
@@ -294,7 +315,7 @@ def deepgram_settings(lang: str) -> tuple[dict, str]:
             "listen": {"provider": {"type": "deepgram", "model": opt("stt", "nova-3"), "language": "en", "smart_format": True}},
             "think": {"provider": {"type": "open_ai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.7}, "prompt": lab_prompt.prompt(),
                       "functions": functions},
-            "speak": {"provider": {"type": "deepgram", "model": opt("voice", "aura-2-apollo-en")}},
+            "speak": _deepgram_speak(opt),
             "greeting": lab_prompt.opening(),
         },
     }, ""

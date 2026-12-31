@@ -104,7 +104,7 @@ def test_every_provider_gets_the_calendar_tools_and_a_mans_voice(monkeypatch):
     retell_agent = next(b for u, b in sent if "create-agent" in u)
     assert retell_agent["voice_id"] == "m1"
     vapi = lab_providers.vapi("en", 600)
-    assert vapi["assistant"]["voice"]["voiceId"] == "TX3LPaxmHKxFdv7VOQHJ" and vapi["assistant"]["model"]["tools"][0]["server"]["url"].startswith("https://")
+    assert vapi["assistant"]["voice"]["voiceId"] == "iP95p4xoKVk53GoZ742B" and vapi["assistant"]["model"]["tools"][0]["server"]["url"].startswith("https://")
     settings, _ = lab_providers.deepgram_settings("en")
     assert settings["agent"]["think"]["functions"][1]["name"] == "book_appointment" and settings["agent"]["speak"]["provider"]["model"] == "aura-2-apollo-en"
     oa = next(b for u, b in sent if "client_secrets" in u)
