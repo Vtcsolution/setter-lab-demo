@@ -125,7 +125,7 @@ def _retell_voice() -> dict:
 def retell_agent(max_seconds: int) -> str:
     model = lab_store.option("retell", "llm", "gpt-4.1-mini")
     words = lab_prompt.prompt()
-    mark = _fingerprint(words, lab_prompt.opening(), model, max_seconds, lab_store.option("retell", "voice_id"), tool_url("x"))
+    mark = _fingerprint(words, lab_prompt.opening(), model, max_seconds, lab_store.option("retell", "voice_id"), tool_url("x"), key("RETELL_API_KEY"))
     with _lock:
         made = lab_store.agent("retell")
         if made.get("mark") == mark and made.get("agent_id"):
@@ -243,7 +243,7 @@ def eleven_agent(max_seconds: int) -> str:
     llm, voice = lab_store.option("elevenlabs", "llm", "gemini-3.5-flash-lite"), eleven_voice()
     tts = lab_store.option("elevenlabs", "tts_english", "eleven_turbo_v2")
     words = lab_prompt.prompt()
-    mark = _fingerprint(words, lab_prompt.opening(), llm, tts, voice, max_seconds, tool_url("x"))
+    mark = _fingerprint(words, lab_prompt.opening(), llm, tts, voice, max_seconds, tool_url("x"), key("ELEVENLABS_API_KEY"))
 
     def make(prompt_part: dict) -> dict:
         return _eleven("POST", "/agents/create", {
