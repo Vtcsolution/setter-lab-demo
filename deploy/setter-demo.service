@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Setter Lab demo
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/setter-demo
+ExecStart=/var/www/setter-demo/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8460 --proxy-headers
+Restart=always
+RestartSec=3
+User=www-data
+Group=www-data
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

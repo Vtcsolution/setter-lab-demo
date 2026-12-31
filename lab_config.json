@@ -1,0 +1,14 @@
+{
+  "_how_to_edit": "Change a price_per_minute and save; the page shows it on the next reload. Prices are all-in estimates in US dollars from each provider's public price list (same as the Finance Car lab). A model or voice can be changed here too; the next call uses it.",
+  "prices_checked": "2026-12-16",
+  "max_call_minutes": 20,
+  "elevenlabs_voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+  "providers": {
+    "retell": {"price_per_minute": 0.10, "llm": "gpt-4.1-mini", "voice_id": ""},
+    "elevenlabs": {"price_per_minute": 0.08, "llm": "gemini-3.5-flash-lite", "tts_english": "eleven_flash_v2"},
+    "openai": {"price_per_minute": 0.04, "model": "gpt-realtime-2.1-mini", "voice": "cedar", "transcribe": "gpt-4o-mini-transcribe"},
+    "ultravox": {"price_per_minute": 0.05, "model": "ultravox-v0.7", "voice": ""},
+    "vapi": {"price_per_minute": 0.10, "llm": "gpt-4.1-mini", "stt": "nova-3", "tts": "eleven_flash_v2_5"},
+    "deepgram": {"price_per_minute": 0.075, "llm": "gpt-4.1-mini", "stt": "nova-3", "voice": "aura-2-apollo-en"}
+  }
+}
