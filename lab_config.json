@@ -45,5 +45,9 @@
   },
   "_voices": "clone_voice_name: the client's cloned voice in the ElevenLabs account (found by name), used by ElevenLabs, Deepgram and Vapi; empty = no clone. elevenlabs_voice_id: 'auto' = the most used conversational American man from ElevenLabs' voice library (real recorded voice), added to the account once; or paste any voice id. vapi_voice_id: empty = ElevenLabs Chris. Natural stock men: Chris iP95p4xoKVk53GoZ742B, Eric cjVigY5qzO86Huf0OWal, Brian nPczCjzI2devNBz1zQrb.",
   "vapi_voice_id": "",
-  "clone_voice_name": "Nate"
+  "clone_voice_name": "Nate",
+  "enabled_providers": [
+    "vapi"
+  ],
+  "_enabled": "enabled_providers: cards shown on the page. All: retell, elevenlabs, openai, ultravox, vapi, deepgram, gemini."
 }

@@ -24,8 +24,8 @@ def client():
 def test_page_and_state(client):
     assert client.get("/lab").status_code == 200
     s = client.get("/lab/api/state").json()
-    assert len(s["providers"]) == 7 and all(not p["ready"] for p in s["providers"])
-    assert s["persona"] == "Jake" and s["opening"] == "Hey man, how's your day going?"
+    assert len(s["providers"]) == 1 and s["providers"][0]["name"] == "Nate's AI Setter" and all(not p["ready"] for p in s["providers"])
+    assert s["persona"] == "Nate" and s["opening"] == "Hey man, how's your day going?"
     assert "calendly_token" not in s["details"] and s["details"]["calendly_connected"] is False
 
 

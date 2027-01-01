@@ -151,7 +151,7 @@ def usage(provider: str, results: list[dict]) -> dict:
 
 DEFAULT_SCRIPT = (Path(__file__).parent / "default_script.md").read_text(encoding="utf-8")
 DETAILS = {          # name: (default, longest)
-    "agent_name": ("Jake", 40),
+    "agent_name": ("Nate", 40),
     "business_name": ("Local Builder", 80),
     "closer_name": ("Nate", 40),
     "lead_company": ("Summit Remodeling", 80),

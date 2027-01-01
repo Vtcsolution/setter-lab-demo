@@ -28,15 +28,18 @@ class ProviderError(RuntimeError):
     pass
 
 
-PROVIDERS = [
+ALL_PROVIDERS = [
     {"id": "retell", "name": "Retell AI", "stack": "Retell voice engine, OpenAI mini model, a man's ElevenLabs voice", "keys": ["RETELL_API_KEY"]},
     {"id": "elevenlabs", "name": "ElevenLabs Agents", "stack": "ElevenLabs Conversational AI with a man's ElevenLabs voice", "keys": ["ELEVENLABS_API_KEY"]},
     {"id": "openai", "name": "OpenAI Realtime", "stack": "OpenAI realtime model, speech in and speech out, voice Cedar", "keys": ["OPENAI_API_KEY"]},
     {"id": "ultravox", "name": "Ultravox", "stack": "Ultravox speech-to-speech model with a built-in man's voice", "keys": ["ULTRAVOX_API_KEY"]},
-    {"id": "vapi", "name": "Vapi", "stack": "Deepgram speech-to-text, OpenAI mini model, a man's ElevenLabs voice", "keys": ["VAPI_PUBLIC_KEY"]},
+    {"id": "vapi", "name": "Nate's AI Setter", "stack": "Nate's own voice, his script and his way of talking (runs on Vapi)", "keys": ["VAPI_PUBLIC_KEY"]},
     {"id": "deepgram", "name": "Deepgram Voice Agent", "stack": "Deepgram Nova speech-to-text, OpenAI mini model, a man's ElevenLabs voice (Aura as backup)", "keys": ["DEEPGRAM_API_KEY"]},
     {"id": "gemini", "name": "Google Gemini Live", "stack": "Gemini native-audio model, speech in and speech out, a man's voice", "keys": ["GEMINI_API_KEY"]},
 ]
+# lab_config.json "enabled_providers" picks which cards the page shows (the client's choice); the rest stay in the code
+_on = lab_store.config().get("enabled_providers") or [p["id"] for p in ALL_PROVIDERS]
+PROVIDERS = [p for p in ALL_PROVIDERS if p["id"] in _on]
 IDS = {p["id"] for p in PROVIDERS}
 
 
@@ -45,7 +48,7 @@ def key(name: str) -> str:
 
 
 def missing(provider: str) -> list[str]:
-    return [k for p in PROVIDERS if p["id"] == provider for k in p["keys"] if not key(k)]
+    return [k for p in ALL_PROVIDERS if p["id"] == provider for k in p["keys"] if not key(k)]
 
 
 def tool_url(name: str) -> str:
