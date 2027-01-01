@@ -29,7 +29,7 @@
       "price_per_minute": 0.1,
       "llm": "gpt-4.1-mini",
       "stt": "nova-3",
-      "tts": "eleven_turbo_v2_5"
+      "tts": "eleven_flash_v2_5"
     },
     "deepgram": {
       "price_per_minute": 0.075,

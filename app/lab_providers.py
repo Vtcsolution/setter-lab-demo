@@ -134,16 +134,20 @@ def vapi(lang: str, max_seconds: int) -> dict:
         "transcriber": {"provider": "deepgram", "model": opt("stt", "nova-3"), "language": "en"},
         "model": {"provider": "openai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.7, "maxTokens": 160,
                   "messages": [{"role": "system", "content": lab_prompt.prompt()}], "tools": tools},
-        "voice": {"provider": "11labs", "voiceId": vapi_voice(), "model": opt("tts", "eleven_turbo_v2_5"),
-                  "speed": float(opt("speed", 0.9)), "stability": 0.32, "similarityBoost": 0.75, "style": 0.0, "useSpeakerBoost": True},
+        "voice": {"provider": "11labs", "voiceId": vapi_voice(), "model": opt("tts", "eleven_flash_v2_5"),
+                  "speed": float(opt("speed", 0.95)), "stability": 0.35, "similarityBoost": 0.75, "optimizeStreamingLatency": 3,
+                  "chunkPlan": {"enabled": True, "minCharacters": 12}},
         "backgroundSound": "off",
         "firstMessage": lab_prompt.opening(),
         "firstMessageMode": "assistant-speaks-first",
         "maxDurationSeconds": max_seconds,
         "clientMessages": ["transcript", "speech-update", "status-update", "user-interrupted", "tool-calls"],
-        "stopSpeakingPlan": {"numWords": 0, "voiceSeconds": 0.15, "backoffSeconds": 1.2},
-        "startSpeakingPlan": {"waitSeconds": 0.8, "smartEndpointingPlan": {"provider": "vapi"},
-                              "transcriptionEndpointingPlan": {"onPunctuationSeconds": 0.1, "onNoPunctuationSeconds": 1.5, "onNumberSeconds": 0.5}},
+        # a "yeah" or "mhm" while he talks is listening, not a cut-off: only real words stop him
+        "stopSpeakingPlan": {"numWords": 2, "voiceSeconds": 0.3, "backoffSeconds": 1,
+                             "acknowledgementPhrases": ["yeah", "yes", "yep", "okay", "ok", "uh-huh", "mhm", "mm-hmm", "right", "sure", "got it", "gotcha", "cool"],
+                             "interruptionPhrases": ["stop", "wait", "hold on", "hang on", "hold up", "no no", "sorry", "what"]},
+        "startSpeakingPlan": {"waitSeconds": 0.4, "smartEndpointingPlan": {"provider": "livekit"},
+                              "transcriptionEndpointingPlan": {"onPunctuationSeconds": 0.1, "onNoPunctuationSeconds": 1.0, "onNumberSeconds": 0.5}},
     }
     return {"public_key": key("VAPI_PUBLIC_KEY"), "assistant": assistant}
 

@@ -25,7 +25,7 @@ def test_page_and_state(client):
     assert client.get("/lab").status_code == 200
     s = client.get("/lab/api/state").json()
     assert len(s["providers"]) == 7 and all(not p["ready"] for p in s["providers"])
-    assert s["persona"] == "Jake" and s["opening"] == "Hey, is this Summit Remodeling in Texas?"
+    assert s["persona"] == "Jake" and s["opening"] == "Hey man, how's your day going?"
     assert "calendly_token" not in s["details"] and s["details"]["calendly_connected"] is False
 
 
@@ -36,7 +36,7 @@ def test_details_go_into_the_words_and_the_token_never_comes_back(client):
     assert "secret-token-123" not in json.dumps(client.get("/lab/api/details").json())
     words = lab_prompt.prompt()
     assert "You are Mike" in words and "Oak Homes" in words and "[Setter Name]" not in words and "[State]" not in words
-    assert "Hey, is this Oak Homes in Ohio?" == lab_prompt.opening()
+    assert "Oak Homes" in lab_prompt.prompt() and "Ohio" in lab_prompt.prompt()
     client.post("/lab/api/details", json={"calendly_token": ""})
     assert client.get("/lab/api/state").json()["details"]["calendly_connected"] is False
 
