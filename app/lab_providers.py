@@ -304,11 +304,11 @@ def _eleven_tool(t: dict) -> dict:
 
 def eleven_agent(max_seconds: int) -> str:
     llm, voice = lab_store.option("elevenlabs", "llm", "gemini-3.5-flash-lite"), eleven_voice()
-    tts = lab_store.option("elevenlabs", "tts_english", "eleven_turbo_v2")
+    tts = lab_store.option("elevenlabs", "tts_english", "eleven_v4_turbo")
     words = lab_prompt.prompt()
     mark = _fingerprint(words, lab_prompt.opening(), llm, tts, voice, max_seconds, tool_url("x"), key("ELEVENLABS_API_KEY"))
 
-    def make(prompt_part: dict) -> dict:
+    def make(prompt_part: dict, tts: str = tts) -> dict:
         return _eleven("POST", "/agents/create", {
             "name": "Setter lab",
             "conversation_config": {
@@ -326,12 +326,20 @@ def eleven_agent(max_seconds: int) -> str:
         made = lab_store.agent("elevenlabs")
         if made.get("mark") == mark and made.get("agent_id"):
             return made["agent_id"]
+        def build(model: str) -> dict:
+            try:
+                return make({"tools": [_eleven_tool(t) for t in lab_prompt.TOOLS]}, model)
+            except ProviderError:
+                # newer accounts keep tools apart: make them once, then point the agent at them
+                ids = [_eleven("POST", "/tools", {"tool_config": _eleven_tool(t)})["id"] for t in lab_prompt.TOOLS]
+                return make({"tool_ids": ids}, model)
         try:
-            agent = make({"tools": [_eleven_tool(t) for t in lab_prompt.TOOLS]})
-        except ProviderError:
-            # newer accounts keep tools apart: make them once, then point the agent at them
-            ids = [_eleven("POST", "/tools", {"tool_config": _eleven_tool(t)})["id"] for t in lab_prompt.TOOLS]
-            agent = make({"tool_ids": ids})
+            agent = build(tts)
+        except ProviderError as e:
+            if tts == "eleven_turbo_v2":
+                raise
+            log.warning("lab: ElevenLabs refused %s, using eleven_turbo_v2 (%s)", tts, e)
+            agent = build("eleven_turbo_v2")
         lab_store.set_agent("elevenlabs", {"mark": mark, "agent_id": agent["agent_id"]})
         return agent["agent_id"]
 

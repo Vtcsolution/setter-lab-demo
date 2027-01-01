@@ -24,12 +24,17 @@ function loadScript(src, name) {
   });
 }
 async function vapi(ev) {
-  const r = await fetch('https://api.vapi.ai/call/web', {
+  const create = assistant => fetch('https://api.vapi.ai/call/web', {
     method: 'POST',
     headers: { Authorization: `Bearer ${ev.session.public_key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ assistant: ev.session.assistant }),
+    body: JSON.stringify({ assistant }),
   });
-  const web = await r.json().catch(() => ({}));
+  let r = await create(ev.session.assistant);
+  let web = await r.json().catch(() => ({}));
+  if (!r.ok && ev.session.assistant.voice?.model !== 'eleven_flash_v2_5') {   // newest voice model refused: the fast one
+    r = await create({ ...ev.session.assistant, voice: { ...ev.session.assistant.voice, model: 'eleven_flash_v2_5' } });
+    web = await r.json().catch(() => ({}));
+  }
   if (!r.ok || !web.webCallUrl) throw new Error(`Vapi answered ${r.status}: ${text(web)}`);
   const Daily = await loadScript(DAILY, 'Daily');
   const call = Daily.createCallObject({ audioSource: true, videoSource: false });

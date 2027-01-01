@@ -12,7 +12,7 @@
     "elevenlabs": {
       "price_per_minute": 0.08,
       "llm": "gemini-3.5-flash-lite",
-      "tts_english": "eleven_turbo_v2"
+      "tts_english": "eleven_v4_turbo"
     },
     "openai": {
       "price_per_minute": 0.04,
@@ -29,7 +29,7 @@
       "price_per_minute": 0.1,
       "llm": "gpt-4.1-mini",
       "stt": "nova-3",
-      "tts": "eleven_flash_v2_5"
+      "tts": "eleven_v4_turbo"
     },
     "deepgram": {
       "price_per_minute": 0.075,
