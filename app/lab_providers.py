@@ -74,9 +74,30 @@ def _fingerprint(*parts) -> str:  # noqa: ANN002
 CHRIS = "iP95p4xoKVk53GoZ742B"   # ElevenLabs' own casual American man: the fallback
 
 
+def clone_voice() -> str:
+    """The client's own cloned voice in the ElevenLabs account, found by its name (lab_config.json clone_voice_name, e.g. "Nate")."""
+    name = str(lab_store.config().get("clone_voice_name") or "").strip()
+    if not name or not key("ELEVENLABS_API_KEY"):
+        return ""
+    made = lab_store.agent("clone_voice")
+    if made.get("name") == name and made.get("voice_id"):
+        return made["voice_id"]
+    try:
+        mine = _eleven_raw("GET", "/v1/voices")
+    except ProviderError as e:
+        log.warning("lab: could not list ElevenLabs voices (%s)", e)
+        return ""
+    found = next((v["voice_id"] for v in (mine.get("voices") or []) if str(v.get("name", "")).strip().lower() == name.lower()), "")
+    if found:
+        lab_store.set_agent("clone_voice", {"name": name, "voice_id": found})
+    return found
+
+
 def eleven_voice() -> str:
     """The man's voice for ElevenLabs and Deepgram. "auto" in lab_config.json: the most used conversational American man
     from ElevenLabs' voice library (recorded from real people, far more human than the stock voices), added to the account once."""
+    if clone_voice():
+        return clone_voice()
     wanted = str(lab_store.config().get("elevenlabs_voice_id") or "auto")
     if wanted != "auto":
         return wanted
@@ -111,7 +132,30 @@ def eleven_voice() -> str:
 def vapi_voice() -> str:
     """Vapi speaks through its own ElevenLabs account, which may not hold library voices: a stock voice unless lab_config.json names one."""
     wanted = str(lab_store.config().get("vapi_voice_id") or "")
-    return wanted or CHRIS
+    if wanted:
+        return wanted
+    if clone_voice() and vapi_uses_our_elevenlabs():
+        return clone_voice()
+    return CHRIS
+
+
+def vapi_uses_our_elevenlabs() -> bool:
+    """Vapi can speak with voices from our own ElevenLabs account (the client's clone) once it holds our ElevenLabs key as a credential."""
+    if lab_store.agent("vapi_11labs").get("ok"):
+        return True
+    private, eleven = key("VAPI_API_KEY"), key("ELEVENLABS_API_KEY")
+    if not private or not eleven:
+        return False
+    headers = {"Authorization": f"Bearer {private}", "User-Agent": "setter-lab/1.0"}
+    try:
+        have = _send("GET", "https://api.vapi.ai/credential", headers)
+        if not any(isinstance(c, dict) and c.get("provider") == "11labs" for c in (have if isinstance(have, list) else [])):
+            _send("POST", "https://api.vapi.ai/credential", headers, {"provider": "11labs", "apiKey": eleven, "name": "Setter lab ElevenLabs"})
+    except ProviderError as e:
+        log.warning("lab: Vapi could not take the ElevenLabs key (%s)", e)
+        return False
+    lab_store.set_agent("vapi_11labs", {"ok": True})
+    return True
 
 
 def _eleven_raw(method: str, path: str, body: dict | None = None, params: dict | None = None) -> dict:
