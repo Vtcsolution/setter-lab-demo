@@ -186,7 +186,7 @@ def vapi(lang: str, max_seconds: int) -> dict:
         # sentence in one breath, so the start of a sentence does not sound stitched on
         "voice": {"provider": "11labs", "voiceId": vapi_voice(), "model": opt("tts", "eleven_flash_v2_5"),
                   "speed": float(opt("speed", 1.0)), "stability": float(opt("stability", 0.5)),
-                  "similarityBoost": float(opt("similarity", 0.85)), "style": 0, "useSpeakerBoost": True,
+                  "similarityBoost": float(opt("similarity", 0.9)), "style": float(opt("style", 0.2)), "useSpeakerBoost": True,
                   "optimizeStreamingLatency": 2,
                   "chunkPlan": {"enabled": True, "minCharacters": 30, "punctuationBoundaries": [".", "!", "?", ",", ";"]}},
         "backgroundSound": "off",

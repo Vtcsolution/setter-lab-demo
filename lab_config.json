@@ -31,8 +31,9 @@
       "stt": "nova-3",
       "tts": "eleven_v4_turbo",
       "speed": 1.0,
-      "stability": 0.5,
-      "similarity": 0.85
+      "stability": 0.45,
+      "similarity": 0.9,
+      "style": 0.2
     },
     "deepgram": {
       "price_per_minute": 0.075,
