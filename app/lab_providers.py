@@ -179,11 +179,16 @@ def vapi(lang: str, max_seconds: int) -> dict:
     assistant = {
         "name": "Setter lab",
         "transcriber": {"provider": "deepgram", "model": opt("stt", "nova-3"), "language": "en"},
-        "model": {"provider": "openai", "model": opt("llm", "gpt-4.1-mini"), "temperature": 0.7, "maxTokens": 160,
+        # the full model listens better than mini: it answers what was just said instead of a stock line
+        "model": {"provider": "openai", "model": opt("llm", "gpt-4.1"), "temperature": 0.6, "maxTokens": 120,
                   "messages": [{"role": "system", "content": lab_prompt.prompt()}], "tools": tools},
+        # steadier clone: low stability made the tone jump between real and off; bigger chunks keep each
+        # sentence in one breath, so the start of a sentence does not sound stitched on
         "voice": {"provider": "11labs", "voiceId": vapi_voice(), "model": opt("tts", "eleven_flash_v2_5"),
-                  "speed": float(opt("speed", 0.95)), "stability": 0.35, "similarityBoost": 0.75, "optimizeStreamingLatency": 3,
-                  "chunkPlan": {"enabled": True, "minCharacters": 12}},
+                  "speed": float(opt("speed", 1.0)), "stability": float(opt("stability", 0.5)),
+                  "similarityBoost": float(opt("similarity", 0.85)), "style": 0, "useSpeakerBoost": True,
+                  "optimizeStreamingLatency": 2,
+                  "chunkPlan": {"enabled": True, "minCharacters": 30, "punctuationBoundaries": [".", "!", "?", ",", ";"]}},
         "backgroundSound": "off",
         "firstMessage": lab_prompt.opening(),
         "firstMessageMode": "assistant-speaks-first",
@@ -193,8 +198,9 @@ def vapi(lang: str, max_seconds: int) -> dict:
         "stopSpeakingPlan": {"numWords": 2, "voiceSeconds": 0.3, "backoffSeconds": 1,
                              "acknowledgementPhrases": ["yeah", "yes", "yep", "okay", "ok", "uh-huh", "mhm", "mm-hmm", "right", "sure", "got it", "gotcha", "cool"],
                              "interruptionPhrases": ["stop", "wait", "hold on", "hang on", "hold up", "no no", "sorry", "what"]},
-        "startSpeakingPlan": {"waitSeconds": 0.4, "smartEndpointingPlan": {"provider": "livekit"},
-                              "transcriptionEndpointingPlan": {"onPunctuationSeconds": 0.1, "onNoPunctuationSeconds": 1.0, "onNumberSeconds": 0.5}},
+        # let the owner finish: answering half a sentence is what made replies generic
+        "startSpeakingPlan": {"waitSeconds": 0.6, "smartEndpointingPlan": {"provider": "livekit"},
+                              "transcriptionEndpointingPlan": {"onPunctuationSeconds": 0.3, "onNoPunctuationSeconds": 1.6, "onNumberSeconds": 0.8}},
     }
     return {"public_key": key("VAPI_PUBLIC_KEY"), "assistant": assistant}
 
